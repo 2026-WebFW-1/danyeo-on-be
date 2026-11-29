@@ -52,7 +52,7 @@ erDiagram
     corrections {
         varchar id PK
         uuid owner_id FK
-        varchar type "rename | exclude | transit | mode | split | merge | home"
+        varchar type "rename | exclude | transit | mode | split | merge | home | place"
         varchar name "rename 일 때만"
         varchar mode "mode 일 때만"
         timestamptz created_at

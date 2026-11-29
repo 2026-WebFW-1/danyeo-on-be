@@ -161,6 +161,14 @@ const home = await call('/rest/v1/rpc/add_correction', {
 });
 assert.equal(home.status, 200, JSON.stringify(home.data));
 assert.equal(home.data, 'c_verify_2');
+// 지점에 넣기(place)는 넣을 사진 뒤에 기준 사진을 둔다. 마지막이 기준 사진이라 순서가 그대로 돌아와야 한다
+const place = await call('/rest/v1/rpc/add_correction', {
+  token: empty.token,
+  method: 'POST',
+  body: { correction: { id: 'c_verify_7', type: 'place', photoIds: ['p_verify1', 'p_verify0'] } },
+});
+assert.equal(place.status, 200, JSON.stringify(place.data));
+assert.equal(place.data, 'c_verify_7');
 const post = { id: 'post_verify_1', date: '2024-03-04', title: '확인용', body: '본문', tags: ['b', 'a'], photoIds: ['p_verify0'] };
 assert.equal((await call('/rest/v1/rpc/save_post', { token: empty.token, method: 'POST', body: { post } })).status, 204);
 assert.equal((await call('/rest/v1/rpc/save_post', { token: empty.token, method: 'POST', body: { post: { ...post, title: '고친 제목', photoIds: ['p_verify1', 'p_verify0'] } } })).status, 204);
@@ -169,6 +177,9 @@ assert.deepEqual(after.corrections[0].photoIds, ['p_verify1', 'p_verify0']);
 const savedHome = after.corrections.find((c) => c.id === 'c_verify_2');
 assert.equal(savedHome.type, 'home');
 assert.deepEqual(savedHome.photoIds, ['p_verify0']);
+const savedPlace = after.corrections.find((c) => c.id === 'c_verify_7');
+assert.equal(savedPlace.type, 'place');
+assert.deepEqual(savedPlace.photoIds, ['p_verify1', 'p_verify0']);
 assert.equal(after.posts[0].title, '고친 제목');
 assert.deepEqual(after.posts[0].tags, ['a', 'b']);
 assert.deepEqual(after.posts[0].photoIds, ['p_verify1', 'p_verify0']);
@@ -198,7 +209,7 @@ assert.deepEqual(
 );
 ok('같은 사진을 두 번 빼도(차례로·동시에) exclude 는 하나예요');
 
-for (const [table, col, val] of [['posts', 'id', 'post_verify_1'], ['corrections', 'id', 'in.(c_verify_1,c_verify_2,c_verify_3,c_verify_4,c_verify_5,c_verify_6)'], ['photos', 'id', 'in.(p_verify0,p_verify1)']]) {
+for (const [table, col, val] of [['posts', 'id', 'post_verify_1'], ['corrections', 'id', 'in.(c_verify_1,c_verify_2,c_verify_3,c_verify_4,c_verify_5,c_verify_6,c_verify_7)'], ['photos', 'id', 'in.(p_verify0,p_verify1)']]) {
   const filter = val.startsWith('in.') ? val : `eq.${val}`;
   assert.equal((await call(`/rest/v1/${table}?${col}=${filter}`, { token: empty.token, method: 'DELETE' })).status, 204);
 }
