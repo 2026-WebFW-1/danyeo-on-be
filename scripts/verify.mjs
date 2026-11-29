@@ -169,6 +169,37 @@ const place = await call('/rest/v1/rpc/add_correction', {
 });
 assert.equal(place.status, 200, JSON.stringify(place.data));
 assert.equal(place.data, 'c_verify_7');
+// 기준 사진(마지막)이 지워지면 place 보정이 같이 지워지고, 넣을 사진 일부만 지워지면 남는다
+const savePhotos = (ids) => call('/rest/v1/rpc/save_photos', {
+  token: empty.token,
+  method: 'POST',
+  body: { photos: ids.map((id) => ({ ...sample[0], id })) },
+});
+const addPlace = (id, photoIds) => call('/rest/v1/rpc/add_correction', {
+  token: empty.token,
+  method: 'POST',
+  body: { correction: { id, type: 'place', photoIds } },
+});
+const dropPhotos = (ids) => call(`/rest/v1/photos?id=in.(${ids.join(',')})`, { token: empty.token, method: 'DELETE' });
+const placeIds = async () => (await call('/rest/v1/rpc/my_data', { token: empty.token, method: 'POST', body: {} })).data
+  .corrections.filter((c) => c.type === 'place').map((c) => c.id);
+assert.equal((await savePhotos(['p_verify_a0', 'p_verify_a1', 'p_verify_a2', 'p_verify_a3'])).status, 200);
+assert.equal((await addPlace('c_verify_8', ['p_verify_a0', 'p_verify_a1'])).status, 200);
+assert.equal((await dropPhotos(['p_verify_a1'])).status, 204);
+assert.ok(!(await placeIds()).includes('c_verify_8'));
+assert.equal((await addPlace('c_verify_9', ['p_verify_a0', 'p_verify_a2', 'p_verify_a3'])).status, 200);
+assert.equal((await dropPhotos(['p_verify_a2'])).status, 204);
+assert.ok((await placeIds()).includes('c_verify_9'));
+assert.equal((await dropPhotos(['p_verify_a0', 'p_verify_a3'])).status, 204);
+assert.ok(!(await placeIds()).includes('c_verify_9'));
+ok('place 보정은 기준 사진이 지워지거나 넣을 사진이 다 없어지면 같이 지워지고, 일부만 지워지면 남아요');
+assert.equal((await savePhotos(['p_verify_b0', 'p_verify_b1', 'p_verify_b2'])).status, 200);
+assert.equal((await addPlace('c_verify_10', ['p_verify_b0', 'p_verify_b1', 'p_verify_b2'])).status, 200);
+assert.equal((await dropPhotos(['p_verify_b0', 'p_verify_b1'])).status, 204);
+assert.ok(!(await placeIds()).includes('c_verify_10'));
+assert.equal((await dropPhotos(['p_verify_b2'])).status, 204);
+ok('넣을 사진이 한 문장으로 같이 지워져 기준 사진만 남아도 보정이 지워져요');
+
 const post = { id: 'post_verify_1', date: '2024-03-04', title: '확인용', body: '본문', tags: ['b', 'a'], photoIds: ['p_verify0'] };
 assert.equal((await call('/rest/v1/rpc/save_post', { token: empty.token, method: 'POST', body: { post } })).status, 204);
 assert.equal((await call('/rest/v1/rpc/save_post', { token: empty.token, method: 'POST', body: { post: { ...post, title: '고친 제목', photoIds: ['p_verify1', 'p_verify0'] } } })).status, 204);
